@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[2,)"
+license = "MIT"
+
+[[mods]]
+    modId = "mi_fe_compat"
+    version = "1.0.0"
+    displayName = "MI FE Compat"
+    description = '''
+        Allows FE (Forge Energy) sources — generators, batteries from other mods —
+        to push energy INTO Modern Industrialization networks.
+        Without this mod, MI can only export EU to FE devices, not receive from them.
+    '''
+
+[[dependencies.mi_fe_compat]]
+    modId = "neoforge"
+    type = "required"
+    versionRange = "[21.1,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.mi_fe_compat]]
+    modId = "modern_industrialization"
+    type = "required"
+    versionRange = "[1.7,)"
+    ordering = "AFTER"
+    side = "BOTH"
+
+
