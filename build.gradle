@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.gradle.userdev' version '7.0.145'
+}
+
+group = 'dev.mifecompat'
+version = '1.0.0'
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+}
+
+repositories {
+    mavenCentral()
+}
+
+runs {
+    client {
+        workingDirectory project.file('run')
+        programArgument '--username=Dev'
+        modSource sourceSets.main
+    }
+    server {
+        workingDirectory project.file('run')
+        modSource sourceSets.main
+    }
+}
+
+dependencies {
+    implementation "net.neoforged:neoforge:21.1.172"
+
+    // libs/ должна содержать два файла:
+    //   - Modern-Industrialization-2.4.2.jar  (из папки mods/)
+    //   - grandpower-3.0.2.jar                (из Modern-Industrialization-2.4.2.jar/META-INF/jarjar/)
+    compileOnly fileTree(dir: 'libs', include: '*.jar')
+
+    // jspecify для @Nullable аннотаций (используется в MI API)
+    compileOnly "org.jspecify:jspecify:1.0.0"
+
+    // Mixin annotation processor
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+}
