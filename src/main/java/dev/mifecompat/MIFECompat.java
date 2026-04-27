@@ -29,10 +29,8 @@ public class MIFECompat {
     // Prevents: FE->MI bridge -> Capabilities.EnergyStorage -> MI->FE bridge -> EnergyApi.SIDED -> FE->MI bridge (loop)
     static final ThreadLocal<Boolean> IN_COMPAT = ThreadLocal.withInitial(() -> false);
 
-    // Stats for /mifecompat status
-    public static final AtomicLong FE_TO_MI_CALLS   = new AtomicLong();
+    // Stats for /mifecompat status — only bridge counters; CALLS removed (AtomicLong CAS on every provider hit was hot)
     public static final AtomicLong FE_TO_MI_BRIDGES = new AtomicLong();
-    public static final AtomicLong MI_TO_FE_CALLS   = new AtomicLong();
     public static final AtomicLong MI_TO_FE_BRIDGES = new AtomicLong();
 
     // Per-block-type logging (each type logged only once)
@@ -64,7 +62,6 @@ public class MIFECompat {
                     if (IN_COMPAT.get()) return null;
                     IN_COMPAT.set(true);
                     try {
-                        FE_TO_MI_CALLS.incrementAndGet();
                         var feStorage = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, state, be, direction);
                         if (feStorage == null) return null;
 
@@ -96,7 +93,6 @@ public class MIFECompat {
                     if (IN_COMPAT.get()) return null;
                     IN_COMPAT.set(true);
                     try {
-                        MI_TO_FE_CALLS.incrementAndGet();
                         var miStorage = level.getCapability(EnergyApi.SIDED, pos, state, be, direction);
                         if (miStorage == null) return null;
 

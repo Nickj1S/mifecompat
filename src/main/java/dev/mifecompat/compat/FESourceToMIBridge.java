@@ -8,22 +8,29 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * Wraps a standard NeoForge IEnergyStorage as an MIEnergyStorage.
  * Allows MI cables to connect to FE generators (extract) and FE consumers (receive).
- * The EU/FE conversion ratio is read from MI's own forgeEnergyPerEu config so they stay in sync.
+ *
+ * The ratio is cached at bridge creation time. Bridges themselves are cached by
+ * NeoForge's BlockCapabilityCache, so creation is rare (once per connected block).
  */
 public class FESourceToMIBridge implements MIEnergyStorage {
 
     private final IEnergyStorage fe;
+    // Cached once at construction — BlockCapabilityCache ensures bridges are
+    // created rarely (only on cache misses), so this is always fresh in practice.
+    private final long ratio;
+    // Pre-computed to avoid repeating this division in every transfer call
+    private final long maxFEfromEU;
 
     public FESourceToMIBridge(IEnergyStorage fe) {
         this.fe = fe;
+        this.ratio = MIServerConfig.INSTANCE.forgeEnergyPerEu.getAsInt();
+        this.maxFEfromEU = (long) Integer.MAX_VALUE / Math.max(ratio, 1);
     }
 
     @Override
     public boolean canConnect(CableTier cableTier) {
         return true;
     }
-
-    // ---- Extract (FE generator -> MI cable) ----
 
     @Override
     public boolean canExtract() {
@@ -33,19 +40,15 @@ public class FESourceToMIBridge implements MIEnergyStorage {
     @Override
     public long extract(long maxEU, boolean simulate) {
         if (!fe.canExtract()) return 0;
-        long ratio = ratio();
-        // Convert EU -> FE, capped at Integer.MAX_VALUE (NeoForge FE uses int)
-        long maxFE = Math.min(maxEU, (long) Integer.MAX_VALUE / ratio) * ratio;
+        long maxFE = Math.min(maxEU, maxFEfromEU) * ratio;
         if (ratio > 1) {
-            // Round down to a multiple of ratio that the FE storage can actually give
             long sim = fe.extractEnergy((int) maxFE, true);
             maxFE = (sim / ratio) * ratio;
             if (maxFE == 0) return 0;
+            if (simulate) return maxFE / ratio;
         }
         return fe.extractEnergy((int) maxFE, simulate) / ratio;
     }
-
-    // ---- Receive (MI cable -> FE consumer) ----
 
     @Override
     public boolean canReceive() {
@@ -55,31 +58,23 @@ public class FESourceToMIBridge implements MIEnergyStorage {
     @Override
     public long receive(long maxEU, boolean simulate) {
         if (!fe.canReceive()) return 0;
-        long ratio = ratio();
-        long maxFE = Math.min(maxEU, (long) Integer.MAX_VALUE / ratio) * ratio;
+        long maxFE = Math.min(maxEU, maxFEfromEU) * ratio;
         if (ratio > 1) {
             long sim = fe.receiveEnergy((int) maxFE, true);
             maxFE = (sim / ratio) * ratio;
             if (maxFE == 0) return 0;
+            if (simulate) return maxFE / ratio;
         }
         return fe.receiveEnergy((int) maxFE, simulate) / ratio;
     }
 
-    // ---- Storage state ----
-
     @Override
     public long getAmount() {
-        long ratio = ratio();
         return ratio == 0 ? 0 : fe.getEnergyStored() / ratio;
     }
 
     @Override
     public long getCapacity() {
-        long ratio = ratio();
         return ratio == 0 ? 0 : fe.getMaxEnergyStored() / ratio;
-    }
-
-    private static long ratio() {
-        return MIServerConfig.INSTANCE.forgeEnergyPerEu.getAsInt();
     }
 }

@@ -32,30 +32,22 @@ public class MIFECompatCommands {
         send(src, "=== MI-FE-Compat Status (1 EU = " + ratio + " FE) ===");
 
         // Bridge 1: FE -> MI
-        long calls1 = MIFECompat.FE_TO_MI_CALLS.get();
         long bridges1 = MIFECompat.FE_TO_MI_BRIDGES.get();
         send(src, "[Bridge 1] NeoForge FE -> MI energy (FE generators -> MI cables)");
-        send(src, "  Provider calls:  " + calls1);
-        send(src, "  Bridges active:  " + bridges1 + " FE block type(s)");
-        if (calls1 == 0)
-            send(src, "  [!] Never called. No MI cables connected to any block.");
-        else if (bridges1 == 0)
-            send(src, "  [!] Called but no FE blocks found near MI cables. Use /mifecompat scan.");
+        send(src, "  Bridges created: " + bridges1);
+        if (bridges1 == 0)
+            send(src, "  [!] No FE blocks bridged yet. Place an FE generator next to an MI cable.");
         else
             send(src, "  [OK] Working. MI cables receive energy from FE generators.");
 
         send(src, "");
 
         // Bridge 2: MI -> FE
-        long calls2 = MIFECompat.MI_TO_FE_CALLS.get();
         long bridges2 = MIFECompat.MI_TO_FE_BRIDGES.get();
         send(src, "[Bridge 2] MI energy -> NeoForge FE (MI machines <- FE cables)");
-        send(src, "  Provider calls:  " + calls2);
-        send(src, "  Bridges active:  " + bridges2 + " MI block type(s)");
-        if (calls2 == 0)
-            send(src, "  [!] Never called. No FE cables (Mekanism/PowerGrid) connected to MI blocks.");
-        else if (bridges2 == 0)
-            send(src, "  [!] Called but no MI blocks found. Check if MI machines have EnergyApi.SIDED.");
+        send(src, "  Bridges created: " + bridges2);
+        if (bridges2 == 0)
+            send(src, "  [!] No MI blocks bridged yet. Connect an FE cable (Mekanism/PowerGrid) to an MI machine.");
         else
             send(src, "  [OK] Working. FE cables can push/pull from MI machines.");
 
@@ -108,11 +100,12 @@ public class MIFECompatCommands {
 
         java.util.Set<String> seen = new java.util.HashSet<>();
         int count = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dy = -radius; dy <= radius; dy++) {
                 for (int dz = -radius; dz <= radius; dz++) {
-                    BlockPos pos = origin.offset(dx, dy, dz);
+                    pos.set(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
                     var state = level.getBlockState(pos);
                     if (state.isAir()) continue;
                     var be = level.getBlockEntity(pos);

@@ -16,9 +16,14 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 public class MIToFEBridge implements IEnergyStorage {
 
     private final MIEnergyStorage mi;
+    private final long ratio;
+    // Pre-computed: largest EU value that won't overflow int when multiplied by ratio
+    private final long maxEUfromFE;
 
     public MIToFEBridge(MIEnergyStorage mi) {
         this.mi = mi;
+        this.ratio = Math.max(MIServerConfig.INSTANCE.forgeEnergyPerEu.getAsInt(), 1);
+        this.maxEUfromFE = (long) Integer.MAX_VALUE / ratio;
     }
 
     // ---- Receive: FE cable pushes FE into MI machine ----
@@ -31,8 +36,6 @@ public class MIToFEBridge implements IEnergyStorage {
     @Override
     public int receiveEnergy(int maxReceive, boolean simulate) {
         if (!mi.canReceive()) return 0;
-        long ratio = ratio();
-        // Convert FE -> EU (divide), then back to FE (multiply) for the returned amount
         long maxEU = maxReceive / ratio;
         if (maxEU == 0) return 0;
         long acceptedEU = mi.receive(maxEU, simulate);
@@ -49,7 +52,6 @@ public class MIToFEBridge implements IEnergyStorage {
     @Override
     public int extractEnergy(int maxExtract, boolean simulate) {
         if (!mi.canExtract()) return 0;
-        long ratio = ratio();
         long maxEU = maxExtract / ratio;
         if (maxEU == 0) return 0;
         long extractedEU = mi.extract(maxEU, simulate);
@@ -60,17 +62,11 @@ public class MIToFEBridge implements IEnergyStorage {
 
     @Override
     public int getEnergyStored() {
-        long ratio = ratio();
-        return (int) Math.min(mi.getAmount() * ratio, Integer.MAX_VALUE);
+        return (int) Math.min(Math.min(mi.getAmount(), maxEUfromFE) * ratio, Integer.MAX_VALUE);
     }
 
     @Override
     public int getMaxEnergyStored() {
-        long ratio = ratio();
-        return (int) Math.min(mi.getCapacity() * ratio, Integer.MAX_VALUE);
-    }
-
-    private static long ratio() {
-        return MIServerConfig.INSTANCE.forgeEnergyPerEu.getAsInt();
+        return (int) Math.min(Math.min(mi.getCapacity(), maxEUfromFE) * ratio, Integer.MAX_VALUE);
     }
 }
