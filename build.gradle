@@ -4,14 +4,28 @@ plugins {
 }
 
 group = 'dev.mifecompat'
-version = '1.0.2'
+version = '1.0.4'
 
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(21)
 }
 
+compileJava {
+    options.compilerArgs += ["-AmixinConfigs=mi_fe_compat.mixins.json"]
+}
+
 repositories {
     mavenCentral()
+}
+
+configurations.all {
+    resolutionStrategy.force(
+        'org.ow2.asm:asm:9.8',
+        'org.ow2.asm:asm-analysis:9.8',
+        'org.ow2.asm:asm-commons:9.8',
+        'org.ow2.asm:asm-tree:9.8',
+        'org.ow2.asm:asm-util:9.8'
+    )
 }
 
 runs {
@@ -26,8 +40,16 @@ runs {
     }
 }
 
+jar {
+    manifest {
+        attributes([
+            "MixinConfigs": "mi_fe_compat.mixins.json"
+        ])
+    }
+}
+
 dependencies {
-    implementation "net.neoforged:neoforge:21.1.172"
+    implementation "net.neoforged:neoforge:21.1.233"
 
     // libs/ должна содержать два файла:
     //   - Modern-Industrialization-2.4.2.jar  (из папки mods/)

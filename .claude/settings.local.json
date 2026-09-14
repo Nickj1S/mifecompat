@@ -3,7 +3,21 @@
     "allow": [
       "Bash(./gradlew compileJava)",
       "Bash(./gradlew jar *)",
-      "Bash(jar tf *)"
+      "Bash(jar tf *)",
+      "Read(//tmp/**)",
+      "Bash(javap -c -p dev/gurad/bridge/aero_craft_addition/compat/simulated/mixin/DockingConnectorBEMixin.class)",
+      "Bash(javap -c -p dev/gurad/bridge/aero_craft_addition/AeroAdditionBridge.class)",
+      "Bash(javap -c -p dev/gurad/bridge/aero_craft_addition/compat/simulated/DockingConnectorBEAccess.class)",
+      "Bash(javap -c -p dev/gurad/bridge/aero_craft_addition/Config.class)",
+      "Bash(javap -p dev/simulated_team/simulated/content/blocks/docking_connector/DockingConnectorBlockEntity.class)",
+      "Bash(javap -c -p dev/simulated_team/simulated/content/blocks/docking_connector/DockingConnectorBlockEntity.class)",
+      "Bash(jar xf *)",
+      "Bash(javap -verbose -p dev/gurad/bridge/aero_craft_addition/compat/simulated/mixin/DockingConnectorBEMixin.class)",
+      "PowerShell(Get-ChildItem *)",
+      "PowerShell(Select-String *)",
+      "PowerShell(Get-ChildItem \"C:\\\\Users\\\\irons\\\\IdeaProjects\\\\mi-fe-compat\\\\run\\\\crash-reports\" | Sort-Object LastWriteTime -Descending | Select-Object -First 1 | ForEach-Object { Get-Content $_.FullName })",
+      "PowerShell(Get-Content \"C:\\\\Users\\\\irons\\\\.claude\\\\projects\\\\C--Users-irons-IdeaProjects-mi-fe-compat\\\\bb7d1272-4a81-4501-b756-5ee5c1fc67cd\\\\tool-results\\\\bi0j7s2b0.txt\" | Select-String \"Caused by|ExceptionInInitializerError|NoClassDefFoundError|DockingConnector|mi_fe_compat|Mixin|shadow|BlockEntity\" | Select-Object -First 40 | ForEach-Object { $_.Line })",
+      "Bash(findstr /I \"energy\\\\|storage\\\\|api\")"
     ]
   }
 }

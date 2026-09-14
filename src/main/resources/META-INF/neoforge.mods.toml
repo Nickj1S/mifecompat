@@ -2,6 +2,9 @@ modLoader = "javafml"
 loaderVersion = "[2,)"
 license = "MIT"
 
+[[mixins]]
+    config = "mi_fe_compat.mixins.json"
+
 [[mods]]
     modId = "mi_fe_compat"
     version = "1.0.0"
@@ -24,6 +27,13 @@ license = "MIT"
     type = "required"
     versionRange = "[1.7,)"
     ordering = "AFTER"
+    side = "BOTH"
+
+[[dependencies.mi_fe_compat]]
+    modId = "simulated"
+    type = "optional"
+    versionRange = "[1,)"
+    ordering = "NONE"
     side = "BOTH"
 
 

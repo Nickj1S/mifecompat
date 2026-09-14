@@ -3,15 +3,21 @@ package dev.mifecompat;
 import aztech.modern_industrialization.api.energy.EnergyApi;
 import dev.mifecompat.command.MIFECompatCommands;
 import dev.mifecompat.compat.FESourceToMIBridge;
+import dev.mifecompat.compat.GPToMIBridge;
 import dev.mifecompat.compat.MIToFEBridge;
+import dev.mifecompat.compat.simulated.DockEnergyStorage;
+import dev.technici4n.grandpower.api.ILongEnergyStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -62,7 +68,39 @@ public class MIFECompat {
                     if (IN_COMPAT.get()) return null;
                     IN_COMPAT.set(true);
                     try {
+                        // FE first — preferred path: FESourceToMIBridge applies the correct EU/FE
+                        // conversion ratio. GP is only used as fallback for blocks that expose
+                        // canExtract=true via GP but canExtract=false (or absent) via FE,
+                        // e.g. CC&A accumulator.
                         var feStorage = level.getCapability(Capabilities.EnergyStorage.BLOCK, pos, state, be, direction);
+
+                        if (feStorage != null && feStorage.canExtract()) {
+                            FE_TO_MI_BRIDGES.incrementAndGet();
+                            if (LOGGED_FE_BRIDGED.add(state.getBlock())) {
+                                LOGGER.info("[MI-FE-Compat] [FE->MI] Bridge created for '{}' at {} dir={} " +
+                                        "(canExtract={}, canReceive={})",
+                                        state.getBlock().getDescriptionId(), pos, direction,
+                                        feStorage.canExtract(), feStorage.canReceive());
+                            }
+                            return new FESourceToMIBridge(feStorage);
+                        }
+
+                        // GP fallback: for blocks like CC&A accumulator (FE.canExtract=false,
+                        // GP.canExtract=true). No unit conversion needed — GP uses EU natively.
+                        var gpStorage = level.getCapability(ILongEnergyStorage.BLOCK, pos, state, be, direction);
+                        if (gpStorage != null && gpStorage.canExtract()) {
+                            FE_TO_MI_BRIDGES.incrementAndGet();
+                            if (LOGGED_FE_BRIDGED.add(state.getBlock())) {
+                                LOGGER.info("[MI-FE-Compat] [GP->MI] Bridge created for '{}' at {} dir={} " +
+                                        "(canExtract={}, canReceive={})",
+                                        state.getBlock().getDescriptionId(), pos, direction,
+                                        gpStorage.canExtract(), gpStorage.canReceive());
+                            }
+                            return new GPToMIBridge(gpStorage);
+                        }
+
+                        // FE block that can only receive (consumer): still bridge it so MI can
+                        // push EU into it.
                         if (feStorage == null) return null;
 
                         FE_TO_MI_BRIDGES.incrementAndGet();
@@ -113,5 +151,59 @@ public class MIFECompat {
         LOGGER.info("[MI-FE-Compat] Both bridges registered successfully.");
         LOGGER.info("[MI-FE-Compat]   Bridge 1: NeoForge FE blocks -> EnergyApi.SIDED (FE generators -> MI cables)");
         LOGGER.info("[MI-FE-Compat]   Bridge 2: EnergyApi.SIDED blocks -> NeoForge FE (MI machines -> FE cables)");
+
+        registerDockingConnector(event);
+    }
+
+    // -----------------------------------------------------------------------
+    // Simulated docking_connector: register Capabilities.EnergyStorage.BLOCK
+    // for the block entity so our Bridge 1 can pick up the DockEnergyStorage
+    // injected by DockingConnectorMixin.
+    //
+    // Skipped if aeroadditionbridge is present (it already registers this).
+    // -----------------------------------------------------------------------
+    private static void registerDockingConnector(RegisterCapabilitiesEvent event) {
+        boolean aeroPresent = ModList.get().isLoaded("aeroadditionbridge");
+        boolean simulatedPresent = ModList.get().isLoaded("simulated");
+
+        if (!simulatedPresent || aeroPresent) return;
+
+        var beType = BuiltInRegistries.BLOCK_ENTITY_TYPE.get(
+                ResourceLocation.fromNamespaceAndPath("simulated", "docking_connector"));
+        if (beType == null) {
+            LOGGER.warn("[MI-FE-Compat] simulated:docking_connector block entity type not found — skipping.");
+            return;
+        }
+
+        // FE capability for FE devices
+        event.registerBlockEntity(
+                Capabilities.EnergyStorage.BLOCK,
+                beType,
+                (be, direction) -> {
+                    if (!(be instanceof dev.mifecompat.compat.simulated.DockingConnectorBEAccess access)) {
+                        LOGGER.warn("[MI-FE-Compat] docking_connector BE not DockingConnectorBEAccess: {}", be == null ? "null" : be.getClass().getName());
+                        return null;
+                    }
+                    var s = access.mi_fe_getEnergyStorage();
+                    if (s == null) LOGGER.warn("[MI-FE-Compat] mi_fe_getEnergyStorage() null at {}", be.getBlockPos());
+                    return s;
+                });
+
+        // Direct MI energy capability — bypasses Bridge1/2 chain entirely
+        // so MI cables always see canExtract=true regardless of what Bridge1 picks up
+        event.registerBlockEntity(
+                EnergyApi.SIDED,
+                beType,
+                (be, direction) -> {
+                    if (!(be instanceof dev.mifecompat.compat.simulated.DockingConnectorBEAccess access)) return null;
+                    var storage = access.mi_fe_getEnergyStorage();
+                    if (storage == null) return null;
+                    return new FESourceToMIBridge(storage) {
+                        @Override public boolean canExtract() { return true; }
+                        @Override public boolean canReceive() { return true; }
+                    };
+                });
+
+        LOGGER.info("[MI-FE-Compat] Registered FE + MI capabilities for simulated:docking_connector.");
     }
 }

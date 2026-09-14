@@ -76,7 +76,7 @@ public class MIFECompatCommands {
 
             String label = state.getBlock().getDescriptionId();
             String caps = (feStorage != null ? " [FE ext=" + feStorage.canExtract() + " recv=" + feStorage.canReceive() + "]" : " [no FE]")
-                        + (gpStorage != null ? " [GP]" : " [no GP]")
+                        + (gpStorage != null ? " [GP ext=" + gpStorage.canExtract() + " recv=" + gpStorage.canReceive() + "]" : " [no GP]")
                         + (miStorage != null ? " [MI ext=" + miStorage.canExtract() + " recv=" + miStorage.canReceive() + "]" : " [no MI]");
 
             send(src, "  " + dir.getName() + ": " + label);

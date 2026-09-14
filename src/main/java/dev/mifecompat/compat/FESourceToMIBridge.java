@@ -52,12 +52,14 @@ public class FESourceToMIBridge implements MIEnergyStorage {
 
     @Override
     public boolean canReceive() {
-        return fe.canReceive();
+        // If this block can extract (it's a source), don't expose it as a receiver to MI.
+        // Prevents MI from pushing energy back into source blocks (e.g. docking_connector when docked).
+        return fe.canReceive() && !fe.canExtract();
     }
 
     @Override
     public long receive(long maxEU, boolean simulate) {
-        if (!fe.canReceive()) return 0;
+        if (!canReceive()) return 0;
         long maxFE = Math.min(maxEU, maxFEfromEU) * ratio;
         if (ratio > 1) {
             long sim = fe.receiveEnergy((int) maxFE, true);
