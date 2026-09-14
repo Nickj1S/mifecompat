@@ -23,8 +23,8 @@ public class FESourceToMIBridge implements MIEnergyStorage {
 
     public FESourceToMIBridge(IEnergyStorage fe) {
         this.fe = fe;
-        this.ratio = MIServerConfig.INSTANCE.forgeEnergyPerEu.getAsInt();
-        this.maxFEfromEU = (long) Integer.MAX_VALUE / Math.max(ratio, 1);
+        this.ratio = Math.max(MIServerConfig.INSTANCE.forgeEnergyPerEu.getAsInt(), 1);
+        this.maxFEfromEU = (long) Integer.MAX_VALUE / ratio;
     }
 
     @Override
@@ -72,11 +72,11 @@ public class FESourceToMIBridge implements MIEnergyStorage {
 
     @Override
     public long getAmount() {
-        return ratio == 0 ? 0 : fe.getEnergyStored() / ratio;
+        return fe.getEnergyStored() / ratio;
     }
 
     @Override
     public long getCapacity() {
-        return ratio == 0 ? 0 : fe.getMaxEnergyStored() / ratio;
+        return fe.getMaxEnergyStored() / ratio;
     }
 }

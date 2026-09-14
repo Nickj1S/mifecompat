@@ -9,7 +9,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.ModList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -32,8 +31,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "dev.simulated_team.simulated.content.blocks.docking_connector.DockingConnectorBlockEntity", remap = false)
 public abstract class DockingConnectorMixin implements DockingConnectorBEAccess {
 
-    @Shadow public BlockPos otherConnectorPosition;
-
     @Unique private DockEnergyStorage mi_fe_energyStorage;
 
     @Unique
@@ -52,11 +49,6 @@ public abstract class DockingConnectorMixin implements DockingConnectorBEAccess 
     @Override
     public DockEnergyStorage mi_fe_getEnergyStorage() {
         return mi_fe_energyStorage;
-    }
-
-    @Override
-    public BlockPos mi_fe_getOtherConnectorPosition() {
-        return otherConnectorPosition;
     }
 
     // ---- Injections ----

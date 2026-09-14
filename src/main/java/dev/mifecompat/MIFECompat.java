@@ -31,6 +31,8 @@ public class MIFECompat {
     public static final String MOD_ID = "mi_fe_compat";
     public static final Logger LOGGER = LogManager.getLogger(MOD_ID);
 
+    private static final String MODERN_INDUSTRIALIZATION = "modern_industrialization";
+
     // Single recursion guard for BOTH bridge directions.
     // Prevents: FE->MI bridge -> Capabilities.EnergyStorage -> MI->FE bridge -> EnergyApi.SIDED -> FE->MI bridge (loop)
     static final ThreadLocal<Boolean> IN_COMPAT = ThreadLocal.withInitial(() -> false);
@@ -53,7 +55,17 @@ public class MIFECompat {
         Block[] allBlocks = StreamSupport.stream(BuiltInRegistries.BLOCK.spliterator(), false)
                 .toArray(Block[]::new);
 
-        LOGGER.info("[MI-FE-Compat] RegisterCapabilitiesEvent received. Registering for {} blocks.", allBlocks.length);
+        // Bridge 2 only ever needs to answer for MI's own blocks (see its own doc below), so it's
+        // registered against this narrower namespace-filtered list instead of allBlocks — every
+        // Capabilities.EnergyStorage.BLOCK probe against a non-MI block (the overwhelming majority
+        // in a big pack) then skips this mod's provider entirely instead of paying for a nested
+        // EnergyApi.SIDED lookup + ThreadLocal guard that could only ever return null anyway.
+        Block[] miBlocks = StreamSupport.stream(BuiltInRegistries.BLOCK.spliterator(), false)
+                .filter(b -> MODERN_INDUSTRIALIZATION.equals(BuiltInRegistries.BLOCK.getKey(b).getNamespace()))
+                .toArray(Block[]::new);
+
+        LOGGER.info("[MI-FE-Compat] RegisterCapabilitiesEvent received. Bridge 1: {} blocks. Bridge 2: {} MI blocks.",
+                allBlocks.length, miBlocks.length);
 
         // -----------------------------------------------------------------------
         // Bridge 1: NeoForge FE -> MI energy  (FE generators -> MI cables)
@@ -124,6 +136,10 @@ public class MIFECompat {
         // Capabilities.EnergyStorage.BLOCK on neighboring blocks.
         // MI machines only expose EnergyApi.SIDED, not NeoForge FE.
         // This bridge makes MI machines visible to FE cables.
+        //
+        // Registered against miBlocks (not allBlocks, unlike Bridge 1): the only blocks that can
+        // ever have EnergyApi.SIDED to relay here are MI's own, so there's no reason to make every
+        // FE-capability probe against a non-MI block pay for this provider at all.
         // -----------------------------------------------------------------------
         event.registerBlock(
                 Capabilities.EnergyStorage.BLOCK,
@@ -146,7 +162,7 @@ public class MIFECompat {
                         IN_COMPAT.set(false);
                     }
                 },
-                allBlocks);
+                miBlocks);
 
         LOGGER.info("[MI-FE-Compat] Both bridges registered successfully.");
         LOGGER.info("[MI-FE-Compat]   Bridge 1: NeoForge FE blocks -> EnergyApi.SIDED (FE generators -> MI cables)");
