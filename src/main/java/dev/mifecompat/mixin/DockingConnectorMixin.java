@@ -16,12 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Injects DockEnergyStorage relay into DockingConnectorBlockEntity (Simulated mod).
- *
- * getLevel() and getBlockPos() are NOT shadowed — they come from BlockEntity (superclass of
- * SmartBlockEntity which DockingConnectorBlockEntity extends). Shadowing inherited methods
- * fails without a refmap. Instead, they are declared in DockingConnectorBEAccess and
- * resolved at runtime through the target class's inheritance chain.
- *
+ * <p>
+ * getBlockPos() is NOT shadowed — it comes from BlockEntity (superclass of SmartBlockEntity
+ * which DockingConnectorBlockEntity extends). Shadowing an inherited method fails without a
+ * refmap. Instead, it's declared in DockingConnectorBEAccess and resolved at runtime through
+ * the target class's inheritance chain.
+ * <p>
  * Injection points verified against simulated-neoforge-1.21.1-1.2.1:
  *   <init>  RETURN              — create DockEnergyStorage
  *   setDock INVOKE Tank.connect — link pair when docked
@@ -37,7 +37,7 @@ public abstract class DockingConnectorMixin implements DockingConnectorBEAccess 
     private static Boolean AERO_BRIDGE_PRESENT = null;
 
     @Unique
-    private static boolean isAeroBridgePresent() {
+    private static boolean mi_fe_isAeroBridgePresent() {
         if (AERO_BRIDGE_PRESENT == null) {
             AERO_BRIDGE_PRESENT = ModList.get().isLoaded("aeroadditionbridge");
         }
@@ -55,7 +55,7 @@ public abstract class DockingConnectorMixin implements DockingConnectorBEAccess 
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void mi_fe_onInit(BlockEntityType<?> type, BlockPos pos, BlockState state, CallbackInfo ci) {
-        if (isAeroBridgePresent()) return;
+        if (mi_fe_isAeroBridgePresent()) return;
         this.mi_fe_energyStorage = new DockEnergyStorage((BlockEntity) (Object) this);
     }
 
@@ -69,7 +69,7 @@ public abstract class DockingConnectorMixin implements DockingConnectorBEAccess 
             Object otherConnector, boolean locked,
             Object quaternion1, Object translation, Object quaternion2,
             CallbackInfo ci) {
-        if (isAeroBridgePresent()) return;
+        if (mi_fe_isAeroBridgePresent()) return;
         if (mi_fe_energyStorage == null) return;
         // Use the direct parameter to avoid level.getBlockEntity() which breaks for
         // Sable SubLevel connectors (coordinate spaces differ from the main world).
@@ -90,7 +90,7 @@ public abstract class DockingConnectorMixin implements DockingConnectorBEAccess 
         remap = false
     )
     private void mi_fe_onUnDock(CallbackInfo ci) {
-        if (isAeroBridgePresent()) return;
+        if (mi_fe_isAeroBridgePresent()) return;
         if (mi_fe_energyStorage == null) return;
         // Disconnect the other side too — unDock is called only on one connector
         DockEnergyStorage other = mi_fe_energyStorage.getConnectedStorage();

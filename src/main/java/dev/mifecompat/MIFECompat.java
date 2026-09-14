@@ -5,7 +5,6 @@ import dev.mifecompat.command.MIFECompatCommands;
 import dev.mifecompat.compat.FESourceToMIBridge;
 import dev.mifecompat.compat.GPToMIBridge;
 import dev.mifecompat.compat.MIToFEBridge;
-import dev.mifecompat.compat.simulated.DockEnergyStorage;
 import dev.technici4n.grandpower.api.ILongEnergyStorage;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -17,7 +16,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -144,6 +142,10 @@ public class MIFECompat {
         event.registerBlock(
                 Capabilities.EnergyStorage.BLOCK,
                 (level, pos, state, be, direction) -> {
+                    // EnergyApi.SIDED is a BlockCapability.createSided() capability — it requires a
+                    // real Direction, unlike Capabilities.EnergyStorage.BLOCK (whose direction param
+                    // this lambda receives, and which can itself be null for a generic query).
+                    if (direction == null) return null;
                     if (IN_COMPAT.get()) return null;
                     IN_COMPAT.set(true);
                     try {
@@ -197,7 +199,9 @@ public class MIFECompat {
                 beType,
                 (be, direction) -> {
                     if (!(be instanceof dev.mifecompat.compat.simulated.DockingConnectorBEAccess access)) {
-                        LOGGER.warn("[MI-FE-Compat] docking_connector BE not DockingConnectorBEAccess: {}", be == null ? "null" : be.getClass().getName());
+                        // registerBlockEntity only invokes this for a real instance of beType, so be
+                        // is never null here.
+                        LOGGER.warn("[MI-FE-Compat] docking_connector BE not DockingConnectorBEAccess: {}", be.getClass().getName());
                         return null;
                     }
                     var s = access.mi_fe_getEnergyStorage();

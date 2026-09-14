@@ -8,7 +8,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 /**
  * Wraps a standard NeoForge IEnergyStorage as an MIEnergyStorage.
  * Allows MI cables to connect to FE generators (extract) and FE consumers (receive).
- *
+ * <p>
  * The ratio is cached at bridge creation time. Bridges themselves are cached by
  * NeoForge's BlockCapabilityCache, so creation is rare (once per connected block).
  */

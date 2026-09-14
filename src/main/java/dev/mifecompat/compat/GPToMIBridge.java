@@ -7,7 +7,7 @@ import dev.technici4n.grandpower.api.ILongEnergyStorage;
 /**
  * Wraps a GrandPower ILongEnergyStorage directly as MIEnergyStorage.
  * No unit conversion — both APIs use EU (long).
- *
+ * <p>
  * Used when a block exposes ILongEnergyStorage with canExtract=true
  * but its IEnergyStorage (FE) reports canExtract=false (e.g. CC&A accumulator,
  * simulated:docking_connector). This lets MI cables extract from them.

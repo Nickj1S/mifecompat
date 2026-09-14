@@ -18,7 +18,7 @@ repositories {
     mavenCentral()
 }
 
-configurations.all {
+configurations.configureEach {
     resolutionStrategy.force(
         'org.ow2.asm:asm:9.8',
         'org.ow2.asm:asm-analysis:9.8',

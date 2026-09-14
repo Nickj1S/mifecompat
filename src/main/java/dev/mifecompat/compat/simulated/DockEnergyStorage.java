@@ -6,7 +6,7 @@ import net.neoforged.neoforge.energy.IEnergyStorage;
 
 /**
  * FE energy buffer for DockingConnectorBlockEntity.
- *
+ * <p>
  * Always acts as a storage (canExtract = canReceive = true).
  * When two connectors are docked, both share one buffer owned by the primary
  * (the connector with the lower BlockPos). The secondary delegates all reads
@@ -19,7 +19,6 @@ public class DockEnergyStorage implements IEnergyStorage {
     private final BlockEntity blockEntity;
     private int energy;
 
-    private BlockPos connectedPos;
     private DockEnergyStorage connectedStorage;
     private boolean isPrimary;
 
@@ -28,14 +27,12 @@ public class DockEnergyStorage implements IEnergyStorage {
     }
 
     public void connect(BlockPos otherPos, DockEnergyStorage other) {
-        this.connectedPos    = otherPos;
         this.connectedStorage = other;
         this.isPrimary = blockEntity.getBlockPos().compareTo(otherPos) < 0;
         invalidate();
     }
 
     public void disconnect() {
-        this.connectedPos     = null;
         this.connectedStorage = null;
         this.isPrimary        = false;
         invalidate();
